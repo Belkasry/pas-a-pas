@@ -14,6 +14,7 @@ const PATHS = {
   mute: "M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4",
   home: "M4 11.500L12 5l8 6.500M6.500 10v9h11v-9",
   list: "M9 6.500h11M9 12h11M9 17.500h11M4.500 6.500h.01M4.500 12h.01M4.500 17.500h.01",
+  gear: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5",
   chart: "M5 19v-6M12 19V5M19 19v-9",
   alert: "M12 8v5M12 16.500h.01M12 3.500L21.500 20h-19z",
 } as const;
@@ -48,8 +49,12 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
   }, [open]);
+  // The close event arrives late: ignore it if the sheet has already been reopened.
+  const closed = () => {
+    if (!ref.current?.open) onClose();
+  };
   return (
-    <dialog ref={ref} className="sheet" aria-label={label} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} className="sheet" aria-label={label} onClose={closed} onClick={(e) => e.target === ref.current && onClose()}>
       <div className="sheet-body">{children}</div>
     </dialog>
   );

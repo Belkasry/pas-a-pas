@@ -5,6 +5,7 @@ import { EXERCISES, inPhase, PHASES, type Exercise, type Phase } from "@/lib/pro
 import { back, go, useRoute } from "@/lib/hooks";
 import { countToday, dayKey, holdTarget, lastDays, streak, toggleDone, update, useStore, type State } from "@/lib/store";
 import { HoldTimer, Player } from "./Player";
+import { Settings } from "./Settings";
 import { Demo, Icon, Sheet } from "./ui";
 
 export function App() {
@@ -14,6 +15,12 @@ export function App() {
     window.scrollTo(0, 0);
   }, [route]);
 
+  const theme = state?.theme ?? "auto";
+  useEffect(() => {
+    if (theme === "auto") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
   if (!state) return <main className="page" aria-busy="true" />;
 
   const [view, id] = route.split("/");
@@ -22,6 +29,8 @@ export function App() {
   if (ex && view === "faire") return <Player key={ex.id} list={[ex]} state={state} />;
   if (ex && view === "record" && ex.mode.kind === "hold") return <HoldTimer key={ex.id} ex={ex} state={state} />;
   if (ex && view === "exercice") return <ExercisePage ex={ex} state={state} />;
+
+  if (view === "reglages") return <Settings state={state} />;
 
   const tab = view === "programme" || view === "suivi" ? view : "";
   return (
@@ -57,6 +66,7 @@ function Today({ state }: { state: State }) {
           <h1>{hour < 5 || hour >= 18 ? "Bonsoir" : "Bonjour"}</h1>
           <p>{days > 1 ? `${days} jours de suite` : done ? "Bien joué pour aujourd’hui" : "On y va doucement"}</p>
         </div>
+        <button className="round" onClick={() => go("reglages")} aria-label="Réglages"><Icon name="gear" /></button>
       </header>
 
       <button className="cta session" onClick={() => go("seance")}>
@@ -97,7 +107,7 @@ function ExerciseList({ list, state }: { list: Exercise[]; state: State }) {
         return (
           <li key={e.id}>
             <button className={c ? "tick on" : "tick"} aria-pressed={c > 0} aria-label={`${e.name} : ${c ? "fait aujourd’hui" : "marquer comme fait"}`} onClick={() => toggleDone(e.id)}>
-              {c > 0 && <Icon name="check" size={26} />}
+              {c > 0 && <Icon name="check" size={34} />}
             </button>
             <button className="item" onClick={() => go(`exercice/${e.id}`)}>
               <span><b>{e.name}</b><small>{e.key ? "Le plus important. " : ""}{e.dose}{c > 1 ? ` · fait ${c} fois` : ""}</small></span>

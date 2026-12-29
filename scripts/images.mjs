@@ -14,6 +14,7 @@ const PICTURES = {
   "phase-1": "A tidy stack of three soft cushions on a low sofa with a folded marigold knitted blanket on top, a glass of water beside it.",
   "phase-2": "A simple wooden chair near a plain wall, a marigold elastic resistance band looped loosely over the chair back, a few glass marbles and a folded cloth on the floor.",
   "phase-3": "A quiet hallway with a plain wall and a long narrow marigold rug leading to a half-open door with warm light, a pair of simple shoes waiting beside the door.",
+  decor: "Only an empty plain interior wall, perfectly bare, filling the whole picture. A very soft diagonal patch of warm peach window light in the upper right. No floor, no furniture, no objects, no window. Very pale, low contrast.",
 };
 
 const key = loadKey("OPENAI_API_KEY", "OPENAI_KEY_FILE");

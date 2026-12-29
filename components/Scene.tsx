@@ -1,6 +1,6 @@
 import type { ExerciseId } from "@/lib/program";
 import {
-  ArcArrow, Arrow, BALL, Figure, Floor, HEEL, Label, LEG, Shank, SideFoot, TopFoot,
+  ArcArrow, Arrow, BALL, BIG_TOE, Defs, Figure, Floor, HEEL, Label, LEG, Shadow, Shank, SideFoot, TopFoot,
   aimToe, ease, footScale, lerp, n, pivot, rot, track, type FootPose, type Pt,
 } from "./anatomy";
 import { ALPHABET, trace } from "./letters";
@@ -13,7 +13,13 @@ const phase = (t: number, cycle: number) => (((t % cycle) + cycle) % cycle) / cy
 /* ---------- Phase 1 ---------- */
 
 function Cushion({ x, y, w = 120, h = 60, r = 0, tone = "var(--cushion)" }: { x: number; y: number; w?: number; h?: number; r?: number; tone?: string }) {
-  return <rect x={x} y={y} width={w} height={h} rx={h / 2.200} fill={tone} transform={`rotate(${r} ${x + w / 2} ${y + h / 2})`} />;
+  const d = `M8 6C${w * 0.3} ${-h * 0.08} ${w * 0.7} ${-h * 0.08} ${w - 8} 6C${w + 3} ${h * 0.3} ${w + 3} ${h * 0.7} ${w - 6} ${h - 4}C${w * 0.7} ${h * 1.06} ${w * 0.3} ${h * 1.06} 6 ${h - 4}C-3 ${h * 0.7}-3 ${h * 0.3} 8 6Z`;
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${r} ${w / 2} ${h / 2})`}>
+      <path d={d} fill={tone} /><path d={d} fill="url(#g-drop)" />
+      <path d={`M10 ${h * 0.55}C${w * 0.3} ${h * 0.68} ${w * 0.7} ${h * 0.68} ${w - 10} ${h * 0.52}`} fill="none" stroke="#2a1020" strokeOpacity="0.12" strokeWidth="1.5" />
+    </g>
+  );
 }
 
 function Elevation({ t, pose }: P) {
@@ -22,48 +28,44 @@ function Elevation({ t, pose }: P) {
   const lift = loop ? track(p, [[0, 0], [0.2, 30], [0.27, 25], [0.86, 25], [1, 0]]) : 25;
   const cushions = loop ? track(p, [[0, 0], [0.18, 1], [0.88, 1], [1, 0]]) : 1;
   const swell = loop ? track(p, [[0, 1], [0.3, 1], [0.84, 0], [1, 0]]) : 1 - p;
-  const hip = { x: 210, y: 212 };
+  const s = 0.68, hip = { x: 206, y: 208 };
+  // She is the same standing figure, laid on her back: head right, face up.
+  const lying = (q: Pt): Pt => ({ x: q.y - hip.y, y: hip.x - q.x });
   const along = (d: number): Pt => {
     const q = rot({ x: -d, y: 0 }, lift);
     return { x: hip.x + q.x, y: hip.y + q.y };
   };
-  const ankle = along(140), hem = along(96);
+  const ankle = along(LEG * s * 0.995);
   const flowing = !loop || (p > 0.27 && p < 0.86);
   return (
     <>
-      <rect x="22" y="231" width="322" height="38" rx="17" fill="var(--sofa)" />
-      <path d="M52 268v14M314 268v14" stroke="var(--sofa)" strokeWidth="8" strokeLinecap="round" />
+      <path d="M40 150C40 128 60 122 84 124L300 124C330 122 346 134 346 158L346 240L40 240Z" fill="var(--sofa-back)" />
+      <path d="M193 126V228" stroke="#2a1020" strokeOpacity="0.12" strokeWidth="2" />
+      <path d="M58 268L54 284M318 268L322 284" stroke="var(--wood)" strokeWidth="7" strokeLinecap="round" />
+      <rect x="20" y="230" width="332" height="42" rx="16" fill="var(--sofa)" /><rect x="20" y="230" width="332" height="42" rx="16" fill="url(#g-drop)" />
       <g transform={`translate(${n((1 - cushions) * -150)} 0)`} opacity={cushions}>
-        <Cushion x={56} y={201} w={112} h={33} tone="var(--cushion-deep)" />
-        <Cushion x={62} y={174} w={94} h={32} r={12} />
+        <Cushion x={52} y={203} w={112} h={32} tone="var(--cushion-deep)" />
+        <Cushion x={56} y={177} w={96} h={31} r={10} />
       </g>
-      <path d="M22 186H262" stroke="var(--ink)" strokeWidth="2" strokeDasharray="3 8" strokeLinecap="round" opacity=".5" />
-      {/* right leg, bent, foot flat on the sofa */}
-      <path d="M212 212L176 160L150 220" fill="none" stroke="var(--pants-far)" strokeWidth="21" strokeLinecap="round" strokeLinejoin="round" opacity={0.9} />
-      <Cushion x={290} y={196} w={58} h={38} tone="var(--cushion)" />
-      <path d={`M${hip.x} ${hip.y}L${n(ankle.x)} ${n(ankle.y)}`} stroke="var(--sock)" strokeWidth="17" strokeLinecap="round" />
-      <SideFoot at={ankle} r={90 + lift} s={0.46} />
-      <path d={`M${hip.x} ${hip.y}L${n(hem.x)} ${n(hem.y)}`} stroke="var(--pants)" strokeWidth="23" strokeLinecap="round" />
-      <path d="M216 211L278 206" stroke="var(--knit)" strokeWidth="38" strokeLinecap="round" />
-      <path d="M270 212L236 222" stroke="var(--knit-deep)" strokeWidth="15" strokeLinecap="round" />
-      <g transform="translate(314 193) rotate(82)">
-        <circle cx="13" cy="-4" r="17" fill="var(--hair)" /><circle cx="24" cy="-15" r="8" fill="var(--hair)" />
-        <path d="M-11 2C-11-7-4-12 4-10C12-8 14 2 10 9C6 16-3 18-8 14C-11 11-11 6-11 2Z" fill="var(--skin)" />
-        <path d="M-9 1q3 3 6 0" stroke="var(--hair)" strokeWidth="1.800" fill="none" strokeLinecap="round" />
+      <Cushion x={286} y={192} w={66} h={42} />
+      <path d="M22 187H262" stroke="#fff" strokeWidth="1.8" strokeDasharray="2 7" strokeLinecap="round" opacity="0.75" />
+      <g transform={`translate(${hip.x} ${hip.y}) rotate(90)`}>
+        <Figure hip={{ x: 0, y: 0 }} s={s} left={{ at: lying(ankle), r: lift, toe: 0 }} right={{ at: lying({ x: 142, y: 216 }), r: -90, toe: 0 }}
+          handL={lying({ x: 222, y: 186 })} handR={lying({ x: 216, y: 184 })} closed={1} />
       </g>
-      <g transform={`translate(262 200) scale(${n(1 + 0.1 * Math.sin(t * 6))})`}>
-        <path d="M0 6C-11-2-7-11 0-6C7-11 11-2 0 6Z" fill="var(--heart)" />
+      <g transform={`translate(258 194) scale(${n(1 + 0.1 * Math.sin(t * 6))})`}>
+        <path d="M0 6C-11-2-7-11 0-6C7-11 11-2 0 6Z" fill="var(--heart)" stroke="#fff" strokeOpacity="0.6" strokeWidth="1" />
       </g>
       {/* swelling around the ankle, melting away */}
-      <circle cx={n(ankle.x)} cy={n(ankle.y)} r={n(16 + 14 * swell)} fill="var(--heart)" opacity={n(0.08 + 0.34 * swell)} />
+      <circle cx={n(ankle.x)} cy={n(ankle.y)} r={n(16 + 16 * swell)} fill="url(#g-swell)" opacity={n(0.75 * swell)} />
       {flowing && [0, 1, 2, 3].map((i) => {
-        const k = (t / 2.600 + i / 4) % 1;
-        const q = along(130 - k * 112);
-        return <circle key={i} cx={n(q.x)} cy={n(q.y)} r="3.600" fill="#fff" opacity={n(Math.sin(k * Math.PI) * 0.95)} />;
+        const k = (t / 2.6 + i / 4) % 1;
+        const q = along(118 - k * 96);
+        return <circle key={i} cx={n(q.x)} cy={n(q.y)} r="2.8" fill="#fff" opacity={n(Math.sin(k * Math.PI) * 0.9)} />;
       })}
-      <Label x={24} y={62} anchor="start">Le pied plus haut</Label>
-      <Label x={24} y={83} anchor="start">que le cœur</Label>
-      <Arrow d="M44 176V112" tip={{ x: 44, y: 112 }} dir={-90} />
+      <Label x={24} y={50} anchor="start">Le pied plus haut</Label>
+      <Label x={24} y={71} anchor="start">que le cœur</Label>
+      <Arrow d="M30 176V118" tip={{ x: 30, y: 118 }} dir={-90} />
     </>
   );
 }
@@ -91,9 +93,10 @@ function Pump({ t, pose }: P) {
 function InnerZone({ x, small = false }: { x: number; small?: boolean }) {
   return (
     <g>
-      <rect x={x} y="34" width={348 - x} height="200" rx="18" fill="url(#hatch)" />
-      <g transform={`translate(${(x + 348) / 2} 118)`} fill="none" stroke="var(--danger)" strokeWidth="5" strokeLinecap="round">
-        <circle r="17" /><path d="M-11-11L11 11" />
+      <rect x={x} y="34" width={348 - x} height="200" rx="22" fill="var(--danger)" opacity="0.11" />
+      <path d={`M${x} 56V212`} stroke="var(--danger)" strokeWidth="2.5" strokeDasharray="2 8" strokeLinecap="round" />
+      <g transform={`translate(${(x + 348) / 2} 118)`} fill="none" stroke="var(--danger)" strokeWidth="3.5" strokeLinecap="round">
+        <circle r="15" /><path d="M-10.5-10.5L10.5 10.5" />
       </g>
       <Label x={(x + 348) / 2} y={162} tone="var(--danger)" size={14}>{small ? "Pas ici" : "Jamais"}</Label>
       {!small && <Label x={(x + 348) / 2} y={180} tone="var(--danger)" size={14}>ce côté</Label>}
@@ -101,9 +104,9 @@ function InnerZone({ x, small = false }: { x: number; small?: boolean }) {
   );
 }
 
-const TOP: Pt = { x: 170, y: 240 };
+const TOP: Pt = { x: 164, y: 240 };
 const S = 1.200;
-const NEUTRAL: Pt = { x: TOP.x + 19 * S, y: 104 };
+const NEUTRAL: Pt = { x: TOP.x + BIG_TOE.x * S, y: 104 };
 
 function Circles({ t, pose }: P) {
   const p = phase(t, 4);
@@ -170,12 +173,12 @@ function Eversion({ t, pose }: P) {
   const k = pose === "idle" ? 0 : track(p, PUSH);
   const r = -27 * k;
   const at = { x: 176, y: 240 };
-  const edge = rot({ x: -31 * S, y: -70 * S }, r);
+  const edge = rot({ x: -28 * S, y: -66 * S }, r);
   const to = { x: at.x + edge.x, y: at.y + edge.y };
   const push = p < 0.5;
   return (
     <>
-      <rect x="314" y="44" width="17" height="236" rx="8" fill="var(--sofa)" />
+      <rect x="314" y="36" width="16" height="280" rx="5" fill="var(--wood)" /><rect x="314" y="36" width="16" height="280" rx="5" fill="url(#g-body)" />
       <g opacity=".16"><TopFoot at={at} s={S} r={-27} /></g>
       <TopFoot at={at} s={S} r={r} />
       <Band from={{ x: 322, y: 156 }} to={to} pull={k} />
@@ -183,7 +186,8 @@ function Eversion({ t, pose }: P) {
       <ArcArrow c={at} r={172} a0={-94} a1={-120} on={pose !== "idle" && push} />
       <Label x={18} y={36} anchor="start" size={20}>{pose === "idle" ? "" : push ? (p < 0.3 ? "Pousse" : "Tiens") : "Freine le retour"}</Label>
       <Label x={18} y={252} anchor="start" size={14}>← Extérieur</Label>
-      <Label x={at.x + 34} y={274} anchor="start" size={14}>Talon immobile</Label>
+      <Label x={228} y={258} anchor="start" size={14}>Talon</Label>
+      <Label x={228} y={276} anchor="start" size={14}>immobile</Label>
     </>
   );
 }
@@ -200,13 +204,16 @@ function Tiptoes({ t, pose }: P) {
   return (
     <>
       <Floor y={floor + 3} x1={206} />
-      <rect x="22" y="112" width="70" height="166" rx="8" fill="var(--sofa)" />
-      <rect x="16" y="103" width="104" height="13" rx="6" fill="var(--cushion-deep)" />
+      <rect x="14" y="112" width="72" height="166" rx="5" fill="var(--wood)" /><rect x="14" y="112" width="72" height="166" rx="5" fill="url(#g-body)" />
+      <path d="M22 142H78M22 190H78" stroke="#2a1020" strokeOpacity="0.2" strokeWidth="2" /><circle cx="70" cy="127" r="3" fill="var(--sock)" /><circle cx="70" cy="166" r="3" fill="var(--sock)" />
+      <rect x="8" y="103" width="112" height="11" rx="4" fill="var(--wood-top)" />
+      <Shadow x={118} y={floor + 3} w={46} />
       <Figure hip={hip} s={s} left={L} right={R} handL={{ x: 114, y: 97 }} handR={{ x: 106, y: 97 }} />
       <clipPath id="zoom"><circle cx="274" cy="196" r="76" /></clipPath>
       <circle cx="274" cy="196" r="76" fill="var(--paper)" />
       <g clipPath="url(#zoom)">
-        <rect x="190" y="230" width="170" height="60" fill="var(--line)" />
+        <rect x="190" y="230" width="170" height="60" fill="var(--floor)" />
+        <Shadow x={262} y={231} w={70} />
         <Shank at={zoom} r={4} s={0.950} />
         <SideFoot at={zoom} r={r} toe={-r} s={0.950} />
       </g>
@@ -232,6 +239,7 @@ function Towel({ t, pose }: P) {
   return (
     <>
       <Floor y={floor + 3} />
+      <Shadow x={200} y={floor + 3} w={96} />
       <Shank at={at} r={9} s={s} />
       <path d={`M${n(g.x - 78 + 22 * grab)} ${floor - 4}C${n(g.x - 48)} ${floor - 4 - 10 * grab} ${n(g.x - 14)} ${n(g.y + 14 * grab)} ${n(g.x)} ${n(g.y)}C${n(g.x + 14)} ${n(g.y + 16 * grab)} ${n(g.x + 18)} ${floor - 4} ${n(g.x + 52 - 14 * grab)} ${floor - 4}`} fill="none" stroke="var(--band)" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" />
       <SideFoot at={at} r={r} toe={toe} s={s} />
@@ -251,7 +259,7 @@ function Dorsal({ t, pose }: P) {
   return (
     <>
       <Cushion x={232} y={206} w={160} h={58} />
-      <rect x="22" y="78" width="17" height="200" rx="8" fill="var(--sofa)" />
+      <rect x="22" y="70" width="16" height="250" rx="5" fill="var(--wood)" /><rect x="22" y="70" width="16" height="250" rx="5" fill="url(#g-body)" />
       <g opacity=".16"><SideFoot at={at} r={107} s={1.150} /></g>
       <Shank at={at} r={90} s={1.150} />
       <SideFoot at={at} r={90 + a} s={1.150} />
@@ -282,9 +290,9 @@ function Balance({ t, pose, kind }: P & { kind: "mur" | "libre" | "yeux" }) {
   const lid = kind !== "yeux" ? 0 : pose === "idle" ? 0 : pose === "hold" ? ease((t - 0.8) / 0.5) : track(p, [[0, 0], [0.2, 0], [0.28, 1], [0.78, 1], [0.84, 0], [1, 0]]);
   return (
     <>
-      <rect x={wall - 16} y="12" width="16" height="267" rx="6" fill="var(--sofa)" opacity={kind === "mur" ? 1 : 0.55} />
-      <Floor y={floor + 3} x0={wall - 14} />
-      <ellipse cx={x - 12} cy={floor + 3} rx={n(30 + 5 * k)} ry="5" fill="var(--sock-deep)" opacity={n(0.55 * k)} />
+      <rect x={wall - 140} y="0" width="140" height="279" fill="var(--wall)" /><path d={`M${wall} 0V279`} stroke="#2a1020" strokeOpacity="0.18" strokeWidth="2" />
+      <Floor y={floor + 3} x0={wall + 2} />
+      <Shadow x={x - 8} y={floor + 3} w={42} />
       <Figure hip={hip} s={s} left={left} right={right} lean={sway * 0.4} handL={handL} handR={handR} closed={closed} />
       {kind === "mur" && <circle cx={wall + 5} cy={sh.y + 22} r={n(12 + 3 * Math.sin(t * 3))} fill="none" stroke="var(--ink)" strokeWidth="2.500" opacity=".55" />}
       {kind === "mur" && <><Label x={238} y={76} anchor="start" size={15}>Le bout des</Label><Label x={238} y={95} anchor="start" size={15}>doigts suffit</Label></>}
@@ -359,7 +367,7 @@ function Walker({ cx, t, good }: { cx: number; t: number; good: boolean }) {
     <g>
       <clipPath id={good ? "w1" : "w2"}><rect x={cx - 76} y="0" width="152" height="300" /></clipPath>
       <g clipPath={`url(#${good ? "w1" : "w2"})`}>
-        <path d={`M${cx - 76} ${floor + 3}H${cx + 76}`} stroke="var(--line)" strokeWidth="5" />
+        <path d={`M${cx - 76} ${floor + 3}H${cx + 76}`} stroke="var(--floor)" strokeWidth="4" /><Shadow x={cx} y={floor + 3} w={44} />
         {[0, 1, 2, 3, 4, 5].map((i) => <circle key={i} cx={n(cx - 94 + i * 34 + belt)} cy={floor + 12} r="2.500" fill="var(--ink)" opacity=".35" />)}
       </g>
       <Figure hip={hip} s={s} left={left} right={right} lean={lean} handL={{ x: sh.x + swing, y: sh.y + 57 }} handR={{ x: sh.x - swing, y: sh.y + 57 }} />
@@ -372,8 +380,8 @@ function Walk({ t, pose }: P) {
   const u = pose === "idle" ? 0.4 : t;
   return (
     <>
-      <rect x="4" y="4" width="172" height="292" rx="18" fill="var(--paper)" />
-      <rect x="184" y="4" width="172" height="292" rx="18" fill="var(--paper)" />
+      <rect x="4" y="4" width="172" height="292" rx="22" fill="var(--paper)" opacity="0.8" />
+      <rect x="184" y="4" width="172" height="292" rx="22" fill="var(--paper)" opacity="0.8" />
       <Label x={90} y={27} size={16} tone="var(--good)">✓ À faire</Label>
       <Label x={270} y={27} size={16} tone="var(--danger)">✕ À éviter</Label>
       <Walker cx={90} t={u} good />
@@ -401,12 +409,7 @@ export function Scene({ id, t, pose = "loop" }: { id: ExerciseId; t: number; pos
   const p = { t, pose };
   return (
     <svg viewBox="0 0 360 300" className="scene" role="img" aria-label={ALT[id]}>
-      <defs>
-        <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="10" height="10" fill="var(--danger)" opacity=".07" />
-          <rect width="3" height="10" fill="var(--danger)" opacity=".2" />
-        </pattern>
-      </defs>
+      <Defs />
       {id === "elevation" && <Elevation {...p} />}
       {id === "pompe" && <Pump {...p} />}
       {id === "cercles" && <Circles {...p} />}

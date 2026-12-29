@@ -1,6 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import type { ExerciseId, Phase } from "./program";
+import { EXERCISES, type ExerciseId, type Phase } from "./program";
 
 const KEY = "pas-a-pas:v1";
 
@@ -13,24 +13,50 @@ export type State = {
   /** date each physio session was ticked, or null */
   kine: (string | null)[];
   voice: boolean;
+  theme: "auto" | "light" | "dark";
 };
 
-const EMPTY: State = { phase: 1, done: {}, best: {}, target: {}, kine: Array(10).fill(null), voice: true };
+const EMPTY: State = { phase: 1, done: {}, best: {}, target: {}, kine: Array(10).fill(null), voice: true, theme: "auto" };
 
 let state: State | null = null;
 const listeners = new Set<() => void>();
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Keeps only what makes sense, so a damaged or foreign file can never break the app. */
+function clean(raw: unknown): State | null {
+  if (!isObject(raw)) return null;
+  const numbers = (v: unknown, max: number) => {
+    const out: Partial<Record<ExerciseId, number>> = {};
+    if (isObject(v)) for (const { id } of EXERCISES) {
+      const x = v[id];
+      if (typeof x === "number" && x > 0 && x <= max) out[id] = x;
+    }
+    return out;
+  };
+  const done: State["done"] = {};
+  if (isObject(raw.done)) for (const [day, v] of Object.entries(raw.done)) if (DAY.test(day)) done[day] = numbers(v, 99);
+  return {
+    phase: raw.phase === 2 || raw.phase === 3 ? raw.phase : 1,
+    done,
+    best: numbers(raw.best, 3600),
+    target: numbers(raw.target, 60),
+    kine: Array.from({ length: 10 }, (_, i) => {
+      const d = Array.isArray(raw.kine) ? raw.kine[i] : null;
+      return typeof d === "string" && DAY.test(d) ? d : null;
+    }),
+    voice: raw.voice !== false,
+    theme: raw.theme === "light" || raw.theme === "dark" ? raw.theme : "auto",
+  };
+}
 
 function read(): State {
   if (state) return state;
   state = EMPTY;
   try {
     const raw = window.localStorage.getItem(KEY);
-    if (raw) {
-      const s = { ...EMPTY, ...JSON.parse(raw) } as State;
-      if (![1, 2, 3].includes(s.phase)) s.phase = 1;
-      if (!Array.isArray(s.kine) || s.kine.length !== 10) s.kine = EMPTY.kine;
-      state = s;
-    }
+    if (raw) state = clean(JSON.parse(raw)) ?? EMPTY;
   } catch {
     /* private browsing or damaged data: start fresh, in memory */
   }
@@ -99,3 +125,32 @@ export const lastDays = (s: State, n: number) =>
   });
 
 export const holdTarget = (s: State, id: ExerciseId) => s.target[id] ?? 5;
+
+/* ---- Backup, restore, reset ---- */
+
+const APP = "pas-a-pas";
+
+export const exportFile = (s: State) =>
+  new File([JSON.stringify({ app: APP, saved: dayKey(), state: s }, null, 2)], `pas-a-pas-${dayKey()}.json`, { type: "application/json" });
+
+/** Reads a saved copy. Returns null if the file is not one of ours. */
+export function parseBackup(text: string): { saved: string; state: State } | null {
+  try {
+    const raw: unknown = JSON.parse(text);
+    if (!isObject(raw) || raw.app !== APP) return null;
+    const restored = clean(raw.state);
+    return restored && { saved: typeof raw.saved === "string" && DAY.test(raw.saved) ? raw.saved : dayKey(), state: restored };
+  } catch {
+    return null;
+  }
+}
+
+export const restore = (s: State) => update(() => s);
+
+export function resetToday() {
+  const day = dayKey();
+  update((s) => ({ done: Object.fromEntries(Object.entries(s.done).filter(([d]) => d !== day)) }));
+}
+
+/** Clears all progress. Sound and display preferences are kept. */
+export const resetAll = () => update((s) => ({ ...EMPTY, voice: s.voice, theme: s.theme }));
